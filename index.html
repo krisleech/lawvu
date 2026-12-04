@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>TempConv</title>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/scittle@0.6.22/dist/scittle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/scittle@0.6.22/dist/scittle.reagent.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script type="application/x-scittle">
+(require '[reagent.core :as r]
+         '[reagent.dom :as rdom]
+         '[clojure.string :as str])
+
+(defn ->number [s]
+  (let [n (js/Number s)]
+    (when-not (or (str/blank? s) (js/isNaN n)) n)))
+
+(def scale  1.8) ; Fahrenheit degrees per Celsius degree
+(def offset 32)  ; Fahrenheit at 0°C
+
+(defn c->f [c] (+ (* c scale) offset))
+(defn f->c [f] (/ (- f offset) scale))
+
+(defonce state (r/atom {:c "" :f ""}))
+
+(defn on-input [from to convert]
+  (fn [e]
+    (let [s (.. e -target -value)
+          n (->number s)]
+      (swap! state assoc from s)
+      (when n (swap! state assoc to (str (js/Math.round (convert n))))))))
+
+(defn app []
+  [:div
+   [:input {:value (:c @state) :on-change (on-input :c :f c->f)}] " Celsius is "
+   [:input {:value (:f @state) :on-change (on-input :f :c f->c)}] " Fahrenheit"])
+
+(rdom/render [app] (js/document.getElementById "app"))
+</script>
+</body>
+</html>
